@@ -3,12 +3,44 @@
 #include<string>
 #include<optional>
 #include<cstdint>
-
+#include<cstring>
+#include<algorithm>
 using Cents128=__int128;
 
+inline std::string formatCents (Cents128 cents);
 template<int T>
 struct FixedString{
   char data[T+1]{};
+  FixedString()=default;
+  FixedString(const std::string &s) {
+    std::size_t len= std::min<std::size_t> (s.size(),T);
+    std::memcpy(data,s.data(),len);
+    data[len]='\0';
+  } 
+  bool empty() const{
+    return data[0]=='\0';
+  }
+  std::string str() const{
+    return std::string(data);
+  }
+  bool operator <(const FixedString& o )const {
+    return std::strcmp(data,o.data) < 0; 
+  }
+  bool operator == (const FixedString& o) const {
+    return std::strcmp(data,o.data) == 0; 
+  }
+  bool operator >(const FixedString& o ) const {
+    return std::strcmp(data,o.data) > 0; 
+  }
+  bool operator !=(const FixedString& o ) const {
+    return std::strcmp(data,o.data) != 0; 
+  }
+  bool operator <=(const FixedString& o )const {
+    return std::strcmp(data,o.data) <= 0; 
+  }
+  bool operator >=(const FixedString& o )const {
+    return std::strcmp(data,o.data) >= 0; 
+  }
 };
 
 struct ShowQuery{

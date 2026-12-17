@@ -19,7 +19,7 @@ public:
   BookManager();
   bool show(const ShowQuery &query, std::ostream &out);
   bool select(const std::string &isbn, int &out_book_id);
-  bool modify(int book_id, const ModifyParams &params);
+  bool modify(int book_id, const ModifyParams &params,std::string& out_isbn);
   bool buy(const std::string &isbn, int quantity, Cents128 &out_total_cents);
   bool importBook(int book_id, int quantity, int64_t total_cost_cents,
                   std::string &out_isbn);

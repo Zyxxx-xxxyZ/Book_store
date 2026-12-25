@@ -1,9 +1,10 @@
 #pragma once
-#include "common/types.h"
 #include <iostream>
 #include <optional>
 #include <string>
-#include"storage/record_file.h"
+
+#include "common/types.h"
+#include "storage/record_file.h"
 struct LogRecord {
   FixedString<30> operator_id;
   int operator_privilege = 0;
@@ -20,20 +21,16 @@ struct FinanceRecord {
   int quantity = 0;
 };
 class LogManager {
-public:
+ public:
   LogManager();
-  void recordFinance(bool is_income, Cents128 amount_cents,
-                     const std::string &isbn, int quantity,
-                     const std::string &op_id);
-  void recordLog(const std::string &op_id, int privilege,
-                 const std::string &action, const std::string &detail);
-  bool showFinance(const std::optional<int> &count, std::ostream &out);
-  void reportFinance(std::ostream &out);
-  void showLog(std::ostream &out);
-  void reportEmployee(std::ostream &out);
+  void recordFinance(bool is_income, Cents128 amount_cents, const std::string& isbn, int quantity, const std::string& op_id);
+  void recordLog(const std::string& op_id, int privilege, const std::string& action, const std::string& detail);
+  bool showFinance(const std::optional<int>& count, std::ostream& out);
+  void reportFinance(std::ostream& out);
+  void showLog(std::ostream& out);
+  void reportEmployee(std::ostream& out);
 
-private:
+ private:
   RecordFile<FinanceRecord> finance;
   RecordFile<LogRecord> logs;
 };
- 

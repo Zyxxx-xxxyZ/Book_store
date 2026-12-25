@@ -1,42 +1,103 @@
-#include "common/types.h"
-#include "storage/block_list.h"
-#include "storage/record_file.h"
-#include <optional>
-#include <string>
-#include <unordered_map>
-#include <vector>
-struct Account {
-  FixedString<30> user_id;
-  FixedString<30> username;
-  FixedString<30> password;
-  int privilege = 0;
-  bool deleted = false;
-};
-struct Session{
-  FixedString<30> user_id;
-  int selected_book=-1;
-  int privilege=0;
-};
-class AccountManager {
-public:
-  AccountManager();
-  int currentPrivilege() const;
-  std::string currentUser() const;
-  int currentSelectedBook() const;
-  void setSelectedBook(int book_id);
-  bool su(const std::string &uid, const std::optional<std::string> &pwd);
-  bool logout();
-  bool reg(const std::string &uid, const std::string &pwd,
-           const std::string &name);
-  bool passwd(const std::string &uid, const std::optional<std::string> &old_pwd,
-              const std::string &new_pwd);
-  bool useradd(const std::string &uid, const std::string &pwd, int privilege,
-               const std::string &name);
-  bool remove(const std::string &uid);
+#include "core/account.h"
 
-private:
-  RecordFile<Account> accounts;
-  BlockList<FixedString<30>, int> user_index;
-  std::vector<Session> login_stack;
-  std::unordered_map<std::string, int> active_count;
-};
+AccountManager::AccountManager() : accounts("accounts.dat"), user_index("idx_user_head.dat", "idx_user_data.dat") {
+  if (accounts.size() == 0) {
+    Account root = {"root", "root", "sjtu", 7, false};
+    accounts.append(root);
+  }
+}
+
+int AccountManager::currentPrivilege() const {
+  if (login_stack.size() == 0) {
+    return 0;
+  }
+  return login_stack.rbegin()->privilege;
+}
+
+std::string AccountManager::currentUser() const {
+  if (login_stack.size() == 0) {
+    return "";
+  }
+  return login_stack.rbegin()->user_id.str();
+}
+
+int AccountManager::currentSelectedBook() const {
+  if (login_stack.size() == 0) {
+    return -1;
+  }
+  return login_stack.rbegin()->selected_book;
+}
+
+void AccountManager::setSelectedBook(int book_id) {
+  if (!login_stack.empty()) {
+    login_stack.rbegin()->selected_book = book_id;
+  }
+}
+
+bool AccountManager::su(const std::string& uid, const std::optional<std::string>& pwd) {
+  auto res = user_index.find(uid);
+  if (res.empty()) return false;
+  Account cur = {};
+  accounts.read(res[0], cur);
+  if (AccountManager::currentPrivilege() > cur.privilege || (static_cast<FixedString<30> >(pwd) == cur.password)) {
+    login_stack.push_back({uid, -1, cur.privilege});
+    ++active_count[uid];
+    return true;
+  }
+
+  return false;
+}
+
+bool AccountManager::logout() {
+  if (login_stack.empty()) return false;
+  auto cur = *login_stack.rbegin();
+  --active_count[cur.user_id.str()];
+  login_stack.pop_back();
+  return true;
+}
+
+bool AccountManager::reg(const std::string& uid, const std::string& pwd, const std::string& name) {
+  auto res = user_index.find(uid);
+  if (!res.empty()) return false;
+  Account cur = {uid, name, pwd, 1, false};
+  user_index.insert(uid, accounts.size());
+  accounts.append(cur);
+  return true;
+}
+
+bool AccountManager::passwd(const std::string& uid, const std::optional<std::string>& old_pwd, const std::string& new_pwd) {
+  auto res = user_index.find(uid);
+  if (res.empty()) return false;
+  Account cur = {};
+  accounts.read(res[0], cur);
+  if (cur.privilege < 7 && static_cast<FixedString<30> >(old_pwd) != cur.password) return false;
+  cur.password = new_pwd;
+  accounts.write(res[0], cur);
+  return true;
+}
+
+bool AccountManager::useradd(const std::string& uid, const std::string& pwd, int privilege, const std::string& name) {
+  if (privilege != 1 && privilege != 3 && privilege != 7) return false;
+  auto res = user_index.find(uid);
+  if (!res.empty()) return false;
+  Account cur = {};
+  accounts.read(login_stack.rbegin()->user_id, cur);
+  if (privilege >= cur.privilege) return false;
+  cur = {uid, name, pwd, privilege, false};
+  user_index.insert(uid, accounts.size());
+  accounts.append(cur);
+  return true;
+}
+
+bool AccountManager::remove(const std::string& uid) {
+  auto tmp = active_count.find(uid);
+  if (tmp != active_count.end() && tmp->second > 0) return false;
+  auto res = user_index.find(uid);
+  if (res.empty()) return false;
+  user_index.erase(uid, res[0]);
+  Account cur = {};
+  accounts.read(res[0], cur);
+  cur.deleted = true;
+  accounts.write(res[0], cur);
+  return true;
+}

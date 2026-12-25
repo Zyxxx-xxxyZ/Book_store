@@ -1,11 +1,12 @@
 #pragma once
-#include "common/types.h"
-#include "storage/block_list.h"
-#include "storage/record_file.h"
 #include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
+
+#include "common/types.h"
+#include "storage/block_list.h"
+#include "storage/record_file.h"
 struct Account {
   FixedString<30> user_id;
   FixedString<30> username;
@@ -13,29 +14,26 @@ struct Account {
   int privilege = 0;
   bool deleted = false;
 };
-struct Session{
+struct Session {
   FixedString<30> user_id;
-  int selected_book=-1;
-  int privilege=0;
+  int selected_book = -1;
+  int privilege = 0;
 };
 class AccountManager {
-public:
+ public:
   AccountManager();
   int currentPrivilege() const;
   std::string currentUser() const;
   int currentSelectedBook() const;
   void setSelectedBook(int book_id);
-  bool su(const std::string &uid, const std::optional<std::string> &pwd);
+  bool su(const std::string& uid, const std::optional<std::string>& pwd);
   bool logout();
-  bool reg(const std::string &uid, const std::string &pwd,
-           const std::string &name);
-  bool passwd(const std::string &uid, const std::optional<std::string> &old_pwd,
-              const std::string &new_pwd);
-  bool useradd(const std::string &uid, const std::string &pwd, int privilege,
-               const std::string &name);
-  bool remove(const std::string &uid);
+  bool reg(const std::string& uid, const std::string& pwd, const std::string& name);
+  bool passwd(const std::string& uid, const std::optional<std::string>& old_pwd, const std::string& new_pwd);
+  bool useradd(const std::string& uid, const std::string& pwd, int privilege, const std::string& name);
+  bool remove(const std::string& uid);
 
-private:
+ private:
   RecordFile<Account> accounts;
   BlockList<FixedString<30>, int> user_index;
   std::vector<Session> login_stack;

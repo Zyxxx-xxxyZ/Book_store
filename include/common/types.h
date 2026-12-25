@@ -1,55 +1,56 @@
 #pragma once
 
-#include<string>
-#include<optional>
-#include<cstdint>
-#include<cstring>
-#include<algorithm>
-using Cents128=__int128;
-
-inline std::string formatCents (Cents128 cents);
-template<int T>
-struct FixedString{
-  char data[T+1]{};
-  FixedString()=default;
-  FixedString(const std::string &s) {
-    std::size_t len= std::min<std::size_t> (s.size(),T);
-    std::memcpy(data,s.data(),len);
-    data[len]='\0';
-  } 
-  bool empty() const{
-    return data[0]=='\0';
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <optional>
+#include <string>
+using Cents128 = __int128;
+inline std::string formatCents(Cents128 cents) {
+  if (cents < 0) {
+    string res = formatCents(-cents);
+    return "-" + res;
   }
-  std::string str() const{
-    return std::string(data);
+  Cents128 cur = cents / 100;
+  string res = "";
+  if (cur == 0)
+    res = "0";
+  else {
+    while (cur > 0) {
+      res = cur % 10 + res;
+      cur /= 10;
+    }
   }
-  bool operator <(const FixedString& o )const {
-    return std::strcmp(data,o.data) < 0; 
+  cents %= 100;
+  res = res + "." + cents / 10 + cents % 10;
+  return res;
+}
+template <int T>
+struct FixedString {
+  char data[T + 1]{};
+  FixedString() = default;
+  FixedString(const std::string& s) {
+    std::size_t len = std::min<std::size_t>(s.size(), T);
+    std::memcpy(data, s.data(), len);
+    data[len] = '\0';
   }
-  bool operator == (const FixedString& o) const {
-    return std::strcmp(data,o.data) == 0; 
-  }
-  bool operator >(const FixedString& o ) const {
-    return std::strcmp(data,o.data) > 0; 
-  }
-  bool operator !=(const FixedString& o ) const {
-    return std::strcmp(data,o.data) != 0; 
-  }
-  bool operator <=(const FixedString& o )const {
-    return std::strcmp(data,o.data) <= 0; 
-  }
-  bool operator >=(const FixedString& o )const {
-    return std::strcmp(data,o.data) >= 0; 
-  }
+  bool empty() const { return data[0] == '\0'; }
+  std::string str() const { return std::string(data); }
+  bool operator<(const FixedString& o) const { return std::strcmp(data, o.data) < 0; }
+  bool operator==(const FixedString& o) const { return std::strcmp(data, o.data) == 0; }
+  bool operator>(const FixedString& o) const { return std::strcmp(data, o.data) > 0; }
+  bool operator!=(const FixedString& o) const { return std::strcmp(data, o.data) != 0; }
+  bool operator<=(const FixedString& o) const { return std::strcmp(data, o.data) <= 0; }
+  bool operator>=(const FixedString& o) const { return std::strcmp(data, o.data) >= 0; }
 };
 
-struct ShowQuery{
-  enum class Type {kAll,kIsbn,kName,kAuthor,kKeyword};
+struct ShowQuery {
+  enum class Type { kAll, kIsbn, kName, kAuthor, kKeyword };
   Type type = Type::kAll;
-  std::string value; 
+  std::string value;
 };
 
-struct ModifyParams{
+struct ModifyParams {
   std::optional<std::string> isbn;
   std::optional<std::string> name;
   std::optional<std::string> author;

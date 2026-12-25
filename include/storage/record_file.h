@@ -25,6 +25,8 @@ class RecordFile {
     file.seekp(sizeof(header) + header.count * sizeof(T));
     file.write(reinterpret_cast<const char*>(&record), sizeof(record));
     ++header.count;
+    file.seekp(0);
+    file.write(reinterpret_cast<char*>(&header), sizeof(header));
     return header.count - 1;
   }
 
@@ -33,7 +35,7 @@ class RecordFile {
       file.clear();
       file.seekg(sizeof(header) + id * sizeof(T));
       file.read(reinterpret_cast<char*>(&out), sizeof(out));
-       return true;
+      return true;
     }
     return false;
   }
@@ -43,7 +45,7 @@ class RecordFile {
       file.clear();
       file.seekp(sizeof(header) + id * sizeof(T));
       file.write(reinterpret_cast<const char*>(&record), sizeof(record));
-       return true;
+      return true;
     }
     return false;
   }

@@ -73,7 +73,7 @@ bool AccountManager::passwd(const std::string& uid, const std::optional<std::str
   accounts.read(res[0], cur);
   if (old_pwd.has_value()) {
     if (static_cast<FixedString<30> >(*old_pwd) != cur.password) return false;
-  } else if (cur.privilege < 7)
+  } else if (currentPrivilege() < 7)
     return false;
   cur.password = new_pwd;
   accounts.write(res[0], cur);

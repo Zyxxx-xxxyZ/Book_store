@@ -243,7 +243,7 @@ class BlockList {
       BlockData data = BlockData{};
       block_read(cur, data);
       for (int idx = 1; idx <= metas[cur].count; ++idx) {
-        fn(data[idx].key, data[idx].value);
+        fn(data.entries[idx].key, data.entries[idx].value);
       }
     }
   }

@@ -112,8 +112,7 @@ bool CommandParser::parseModify(const std::vector<std::string>& tokens, ModifyPa
       out.keyword = value;
     } else if (head == "-price") {
       if (out.price_cents.has_value()) return false;
-      if (!parsePrice(value, out.price_cents)) return false;
-      out.price = value;
+      if (!parsePrice(value, *(out.price_cents))) return false;
     } else
       return false;
   }
@@ -141,6 +140,7 @@ bool CommandParser::parsePrice(const std::string& s, int64_t& out_val) {
     return true;
   }
   if (pos + 1 == s.length() || pos + 3 < s.length()) return false;
+  int64_t res=0;
   for (size_t idx = 0; idx < s.length(); ++idx) {
     if (s[idx] == '.') break;
     res = res * 10 + s[idx] - '0';
@@ -166,7 +166,7 @@ bool CommandParser::parseInt(const std::string& s, int& out_val) {
 bool CommandParser::isValidUserIdOrPwd(const std::string& s) {
   if (s.length() < 1 || s.length() > 30) return false;
   for (char ch : s) {
-    if ((s < '0' || s > '9') && (s < 'a' || s > 'z') && (s < 'A' || s > 'Z') && s != '_') return false;
+    if ((ch < '0' || ch > '9') && (ch < 'a' || ch > 'z') && (ch < 'A' || ch> 'Z') && ch != '_') return false;
   }
   return true;
 }
@@ -198,7 +198,7 @@ bool CommandParser::isValidBookText(const std::string& s) {
 }
 
 bool CommandParser::splitKeywords(const std::string& raw, std::vector<std::string>& out) {
-  string tmp = "";
+  std::string tmp = "";
   out.clear();
   for (char ch : raw) {
     if (ch == '|') {

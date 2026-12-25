@@ -30,7 +30,7 @@ bool BookstoreSystem::dispatch(const std::string& line, std::ostream& out, bool&
   if (cmd == "su") {
     if (tokens.size() != 2 && tokens.size() != 3) return false;
     if (!CommandParser::isValidUserIdOrPwd(tokens[1])) return false;
-    std::optional<std::string> pwd = ;
+    std::optional<std::string> pwd = {};
     if (tokens.size() == 3) {
       if (!CommandParser::isValidUserIdOrPwd(tokens[2])) return false;
       pwd = tokens[2];

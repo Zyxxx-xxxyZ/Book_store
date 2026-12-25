@@ -3,6 +3,7 @@
 AccountManager::AccountManager() : accounts("accounts.dat"), user_index("idx_user_head.dat", "idx_user_data.dat") {
   if (accounts.size() == 0) {
     Account root = {"root", "root", "sjtu", 7, false};
+    user_index.insert("root", 0);
     accounts.append(root);
   }
 }
@@ -39,13 +40,13 @@ bool AccountManager::su(const std::string& uid, const std::optional<std::string>
   if (res.empty()) return false;
   Account cur = {};
   accounts.read(res[0], cur);
-  if (AccountManager::currentPrivilege() > cur.privilege || (static_cast<FixedString<30> >(pwd) == cur.password)) {
-    login_stack.push_back({uid, -1, cur.privilege});
-    ++active_count[uid];
-    return true;
-  }
-
-  return false;
+  if (pwd.has_value()) {
+    if (static_cast<FixedString<30> >(*pwd) != cur.password) return false;
+  } else if (AccountManager::currentPrivilege() <= cur.privilege)
+    return false;
+  login_stack.push_back({uid, -1, cur.privilege});
+  ++active_count[uid];
+  return true;
 }
 
 bool AccountManager::logout() {
@@ -70,7 +71,10 @@ bool AccountManager::passwd(const std::string& uid, const std::optional<std::str
   if (res.empty()) return false;
   Account cur = {};
   accounts.read(res[0], cur);
-  if (cur.privilege < 7 && static_cast<FixedString<30> >(old_pwd) != cur.password) return false;
+  if (old_pwd.has_value()) {
+    if (static_cast<FixedString<30> >(*old_pwd) != cur.password) return false;
+  } else if (cur.privilege < 7)
+    return false;
   cur.password = new_pwd;
   accounts.write(res[0], cur);
   return true;
@@ -81,7 +85,9 @@ bool AccountManager::useradd(const std::string& uid, const std::string& pwd, int
   auto res = user_index.find(uid);
   if (!res.empty()) return false;
   Account cur = {};
-  accounts.read(login_stack.rbegin()->user_id, cur);
+  auto tmp = user_index.find(login_stack.rbegin()->user_id);
+  if (tmp.empty()) return false;
+  accounts.read(tmp[0], cur);
   if (privilege >= cur.privilege) return false;
   cur = {uid, name, pwd, privilege, false};
   user_index.insert(uid, accounts.size());

@@ -23,7 +23,7 @@ class RecordFile {
   int append(const T& record) {
     file.clear();
     file.seekp(sizeof(header) + header.count * sizeof(T));
-    file.write(reinterpret_cast<char*>(&record), sizeof(record));
+    file.write(reinterpret_cast<const char*>(&record), sizeof(record));
     ++header.count;
     return header.count - 1;
   }
@@ -32,7 +32,8 @@ class RecordFile {
     if (id >= 0 && id < header.count) {
       file.clear();
       file.seekg(sizeof(header) + id * sizeof(T));
-      file.read(reinterpret_cast<char*>(&out), sizeof(out)) return true;
+      file.read(reinterpret_cast<char*>(&out), sizeof(out));
+       return true;
     }
     return false;
   }
@@ -41,7 +42,8 @@ class RecordFile {
     if (id >= 0 && id < header.count) {
       file.clear();
       file.seekp(sizeof(header) + id * sizeof(T));
-      file.write(reinterpret_cast<char*>(&out), sizeof(out)) return true;
+      file.write(reinterpret_cast<const char*>(&record), sizeof(record));
+       return true;
     }
     return false;
   }
